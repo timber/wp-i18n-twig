@@ -12,7 +12,7 @@ WP-CLI being the recommended way to create/update POT files, `timber/wp-i18n-twi
 
 ## Requirements
 
-`timber/wp-i18n-twig` 2.x requires WP-CLI 3 (`wp-cli/i18n-command` 3.x). On WP-CLI 2, use `timber/wp-i18n-twig` 1.x.
+`timber/wp-i18n-twig` 2.x requires WP-CLI 3 (`wp-cli/i18n-command` 3.1 or later). On WP-CLI 2, use `timber/wp-i18n-twig` 1.x.
 
 ## Install
 
