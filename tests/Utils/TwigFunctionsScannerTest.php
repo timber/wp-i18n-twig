@@ -129,6 +129,42 @@ class TwigFunctionsScannerTest extends TestCase {
 		$this->assertSame( [ 'translators: boo', 'just a note' ], $functions[0]->getComments() );
 	}
 
+	/**
+	 * Like gettext's PHP scanner, the distance is counted from the line the comment
+	 * ends on, so a comment spanning several lines still reaches the call below it.
+	 */
+	public function testExtractsMultilineCommentEndingOnThePrecedingLine(): void {
+		$this->assertSame(
+			"translators: %s: user\n name",
+			$this->commentFor( "{# translators: %s: user\n name #}\n{{ __( 'Hello %s', 'foo' ) }}" )
+		);
+	}
+
+	public function testIgnoresCommentsAfterTheCallOnTheSameLine(): void {
+		$functions = $this->scan( "{{ __( 'A', 'foo' ) }} {# translators: for B #}\n{{ __( 'B', 'foo' ) }}" );
+
+		$this->assertSame( [], $functions[0]->getComments() );
+		$this->assertSame( [ 'translators: for B' ], $functions[1]->getComments() );
+	}
+
+	public function testMatchesCommentsToTheRightCallWhenANameRepeatsOnALine(): void {
+		$functions = $this->scan( "{{ __( 'A', 'foo' ) }} {# translators: for B #} {{ __( 'B', 'foo' ) }}" );
+
+		$this->assertSame( [], $functions[0]->getComments() );
+		$this->assertSame( [ 'translators: for B' ], $functions[1]->getComments() );
+	}
+
+	/**
+	 * A filter or an attribute sharing a translation function's name is not a call,
+	 * and must not shift the comments of the calls that follow.
+	 */
+	public function testIgnoresFiltersAndAttributesNamedLikeTranslationFunctions(): void {
+		$functions = $this->scan( "{# translators: for A #} {{ x|__ }} {{ x.__( 'y' ) }} {{ __( 'A', 'foo' ) }}" );
+
+		$this->assertCount( 1, $functions );
+		$this->assertSame( [ 'translators: for A' ], $functions[0]->getComments() );
+	}
+
 	public function testIgnoresCommentsThatAreTooFarAway(): void {
 		$this->assertNull(
 			$this->commentFor( "{# translators: a greeting #}\n\n{{ __( 'hello', 'foo' ) }}" )

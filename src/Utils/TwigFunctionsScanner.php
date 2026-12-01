@@ -9,6 +9,7 @@ use Timber\WpI18nTwig\Twig\NodeVisitor\TranslationNodeVisitor;
 use Timber\WpI18nTwig\Twig\StubbedEnvironment;
 use Twig\Lexer;
 use Twig\Source;
+use Twig\Token;
 
 /**
  * Finds translation function calls and the comments next to them in Twig templates.
@@ -55,19 +56,33 @@ class TwigFunctionsScanner implements FunctionsScannerInterface {
 			/**
 			 * @var list<array{
 			 *   'comment': string,
-			 *   'lineno': int
+			 *   'line': int,
+			 *   'token': int
 			 * }>
 			 */
 			private $comments = [];
 
 			/**
+			 * The comments found, each with the line it ends on and the index of the token
+			 * that follows it.
+			 *
 			 * @return list<array{
 			 *   'comment': string,
-			 *   'lineno': int
+			 *   'line': int,
+			 *   'token': int
 			 * }>
 			 */
 			public function getComments(): array {
 				return $this->comments;
+			}
+
+			/**
+			 * The tokens of the last template lexed.
+			 *
+			 * @return list<Token>
+			 */
+			public function getTokens(): array {
+				return $this->tokens;
 			}
 
 			/**
@@ -90,6 +105,8 @@ class TwigFunctionsScanner implements FunctionsScannerInterface {
 				$raw     = substr( $this->code, $start, $this->cursor - $start );
 				$end     = strrpos( $raw, $this->options['tag_comment'][1] );
 				$comment = false === $end ? $raw : substr( $raw, 0, $end );
+				// Counted up to the closing tag: `-#}` also swallows the line breaks after it.
+				$end_line = $lineno + substr_count( $comment, "\n" );
 
 				// Drop the marker of `-#}`, `~#}` or `##}`, but only when it touches the
 				// closing tag: in `e.g. - #}` the dash belongs to the comment.
@@ -99,7 +116,8 @@ class TwigFunctionsScanner implements FunctionsScannerInterface {
 
 				$this->comments[] = [
 					'comment' => trim( $comment ),
-					'lineno'  => $lineno,
+					'line'    => $end_line,
+					'token'   => count( $this->tokens ),
 				];
 			}
 		};
@@ -111,7 +129,7 @@ class TwigFunctionsScanner implements FunctionsScannerInterface {
 		$twig->addNodeVisitor( $visitor );
 		$token_stream = $twig->tokenize( new Source( $code, $filename ) );
 		// Comments are available only after tokenization
-		$visitor->setComments( $lexer->getComments() );
+		$visitor->setCalls( $this->getCalls( $lexer->getTokens(), $lexer->getComments() ) );
 		$twig->parse( $token_stream );
 
 		$functions = [];
@@ -124,12 +142,73 @@ class TwigFunctionsScanner implements FunctionsScannerInterface {
 			}
 
 			foreach ( $function['comments'] as $comment ) {
-				$parsed->addComment( $comment['comment'] );
+				$parsed->addComment( $comment );
 			}
 
 			$functions[] = $parsed;
 		}
 
 		return $functions;
+	}
+
+	/**
+	 * Finds the translation function calls in the tokens, in source order, with the
+	 * comments that apply to each.
+	 *
+	 * Twig nodes only know their line, so whether a comment comes before or after a
+	 * call on the same line can only be told from the tokens. A comment applies to the
+	 * calls that come after it, on the line the comment ends on or the next one.
+	 *
+	 * @param list<Token> $tokens
+	 * @param list<array{
+	 *   'comment': string,
+	 *   'line': int,
+	 *   'token': int
+	 * }> $comments
+	 * @return list<array{
+	 *   'name': string,
+	 *   'line': int,
+	 *   'comments': list<string>
+	 * }>
+	 */
+	private function getCalls( array $tokens, array $comments ): array {
+		$calls = [];
+
+		foreach ( $tokens as $index => $token ) {
+			if (
+				! $token->test( Token::NAME_TYPE, $this->valid_functions )
+				|| ! isset( $tokens[ $index + 1 ] )
+				|| ! $this->isPunctuation( $tokens[ $index + 1 ], [ '(' ] )
+				// `x|__` is a filter and `x.__()` a method, not function calls.
+				|| ( isset( $tokens[ $index - 1 ] ) && $this->isPunctuation( $tokens[ $index - 1 ], [ '|', '.' ] ) )
+			) {
+				continue;
+			}
+
+			$line          = $token->getLine();
+			$call_comments = [];
+			foreach ( $comments as $comment ) {
+				if ( $comment['token'] <= $index && in_array( $line, [ $comment['line'], $comment['line'] + 1 ], true ) ) {
+					$call_comments[] = $comment['comment'];
+				}
+			}
+
+			$calls[] = [
+				'name'     => (string) $token->getValue(),
+				'line'     => $line,
+				'comments' => $call_comments,
+			];
+		}
+
+		return $calls;
+	}
+
+	/**
+	 * Twig lexes `(`, `|` and `.` as punctuation up to 3.20 and as operators since.
+	 *
+	 * @param list<string> $values
+	 */
+	private function isPunctuation( Token $token, array $values ): bool {
+		return $token->test( Token::PUNCTUATION_TYPE, $values ) || $token->test( Token::OPERATOR_TYPE, $values );
 	}
 }

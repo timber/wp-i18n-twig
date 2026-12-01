@@ -39,6 +39,14 @@ class i18nLexer extends Lexer {
 	public $lineno;
 
 	/**
+	 * Tokens pushed so far for the template being lexed. Twig leaves them in place
+	 * after `tokenize()` returns.
+	 *
+	 * @var list<Token>
+	 */
+	public $tokens;
+
+	/**
 	 * Lexer options. Only the keys this package reads are described; add to the shape
 	 * rather than widening it, so that an undeclared key is a static analysis error.
 	 *

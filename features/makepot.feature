@@ -380,3 +380,30 @@ Feature: Generate a POT file of a WordPress project with Twig files
       Warning: The string "PHP %s" contains placeholders but has no "translators:" comment to clarify their meaning. (functions.php:2)
       Warning: The string "Twig %s" contains placeholders but has no "translators:" comment to clarify their meaning. (views/index.twig:1)
       """
+
+  Scenario: Attach translator comments to the calls that follow them
+    Given an empty foo-theme directory
+    And a foo-theme/views/index.twig file:
+      """
+      {# translators: %s: user
+         name #}
+      {{ __( 'Hello %s', 'foo-theme' ) }}
+      {{ __( 'A', 'foo-theme' ) }} {# translators: for B #}
+      {{ __( 'B', 'foo-theme' ) }}
+      """
+    When I run `wp i18n make-pot foo-theme`
+    Then the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: %s: user name
+      #: views/index.twig:3
+      """
+    And the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: for B
+      #: views/index.twig:5
+      """
+    And the foo-theme/foo-theme.pot file should not contain:
+      """
+      #. translators: for B
+      #: views/index.twig:4
+      """

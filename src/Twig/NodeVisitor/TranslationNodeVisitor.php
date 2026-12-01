@@ -22,18 +22,19 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	 *   'name': string,
 	 *   'line': int,
 	 *   'arguments': list<mixed>,
-	 *   'comments': list<array{'comment': string, 'lineno': int}>
+	 *   'comments': list<string>
 	 * }>
 	 */
 	private $functions = [];
 
 	/**
-	 * @var list<array{
-	 *   'comment': string,
-	 *   'lineno': int
+	 * @var array<int, array{
+	 *   'name': string,
+	 *   'line': int,
+	 *   'comments': list<string>
 	 * }>
 	 */
-	private $comments = [];
+	private $calls = [];
 
 	/**
 	 * @param list<string> $valid_functions Names of the functions to look for.
@@ -43,13 +44,17 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	}
 
 	/**
+	 * The translation function calls found in the tokens, in source order, with the
+	 * comments that apply to each.
+	 *
 	 * @param list<array{
-	 *   'comment': string,
-	 *   'lineno': int
-	 * }> $comments
+	 *   'name': string,
+	 *   'line': int,
+	 *   'comments': list<string>
+	 * }> $calls
 	 */
-	public function setComments( array $comments ) {
-		$this->comments = $comments;
+	public function setCalls( array $calls ) {
+		$this->calls = $calls;
 	}
 
 	/**
@@ -62,7 +67,7 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	 *   'name': string,
 	 *   'line': int,
 	 *   'arguments': list<mixed>,
-	 *   'comments': list<array{'comment': string, 'lineno': int}>
+	 *   'comments': list<string>
 	 * }>
 	 */
 	public function getFunctions(): array {
@@ -74,6 +79,8 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 			$node instanceof FunctionExpression
 			&& in_array( $node->getAttribute( 'name' ), $this->valid_functions, true )
 		) {
+			// Taken before the argument check, so that every call uses up its own entry.
+			$comments       = $this->takeComments( (string) $node->getAttribute( 'name' ), $node->getTemplateLine() );
 			$node_arguments = $node->getNode( 'arguments' );
 
 			if ( $node_arguments->getIterator() instanceof ArrayIterator && $node_arguments->getIterator()->current() instanceof ConstantExpression ) {
@@ -89,7 +96,7 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 					'name'      => (string) $node->getAttribute( 'name' ),
 					'line'      => $node->getTemplateLine(),
 					'arguments' => $arguments,
-					'comments'  => $this->getComments( $node ),
+					'comments'  => $comments,
 				];
 			}
 		}
@@ -106,24 +113,20 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	}
 
 	/**
-	 * Get the comments for a node.
+	 * Takes the comments of the first call not yet visited with this name and line.
 	 *
-	 * Only comments starting on the same line as the function call, or the line before, apply to it.
+	 * Nodes are visited in source order, so the n-th call to a function on a line is
+	 * the n-th one found in the tokens.
 	 *
-	 * @param Node $node
-	 * @return list<array{
-	 *   'comment': string,
-	 *   'lineno': int
-	 * }>
+	 * @return list<string>
 	 */
-	private function getComments( Node $node ): array {
-		$lineno   = $node->getTemplateLine();
-		$comments = [];
-		foreach ( $this->comments as $comment ) {
-			if ( in_array( $comment['lineno'], [ $lineno, $lineno - 1 ], true ) ) {
-				$comments[] = $comment;
+	private function takeComments( string $name, int $line ): array {
+		foreach ( $this->calls as $index => $call ) {
+			if ( $call['name'] === $name && $call['line'] === $line ) {
+				unset( $this->calls[ $index ] );
+				return $call['comments'];
 			}
 		}
-		return $comments;
+		return [];
 	}
 }
