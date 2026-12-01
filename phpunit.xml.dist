@@ -5,4 +5,11 @@
 			<directory suffix="Test.php">tests</directory>
 		</testsuite>
 	</testsuites>
+
+	<!-- PHPUnit 9 syntax on purpose: CI migrates the configuration to the installed PHPUnit first. -->
+	<coverage processUncoveredFiles="false">
+		<include>
+			<directory suffix=".php">src</directory>
+		</include>
+	</coverage>
 </phpunit>
