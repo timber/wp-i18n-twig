@@ -5,7 +5,7 @@
 
 ### ⚠ BREAKING CHANGES
 
-* requires wp-cli/i18n-command ^3.0, so WP-CLI 3. Stay on 1.x for WP-CLI 2.
+* requires wp-cli/i18n-command ^3.1, so WP-CLI 3. Stay on 1.x for WP-CLI 2.
 
 ### Features
 
