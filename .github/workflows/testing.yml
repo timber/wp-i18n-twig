@@ -4,8 +4,8 @@ on:
   pull_request:
   push:
     branches:
-      - main
-      - master
+      - 1.x
+      - 2.x
   schedule:
     - cron:  '17 1 * * *' # Run every day on a seemly random time.
   workflow_dispatch:
