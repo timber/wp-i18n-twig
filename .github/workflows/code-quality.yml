@@ -7,6 +7,9 @@ on:
       - 1.x
       - 2.x
 
+permissions:
+  contents: read
+
 jobs:
   code-quality:
     uses: wp-cli/.github/.github/workflows/reusable-code-quality.yml@main
