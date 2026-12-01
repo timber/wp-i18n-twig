@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.2](https://github.com/timber/wp-i18n-twig/compare/v1.1.1...v1.1.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* Attach Twig translator comments the way gettext does for PHP ([870ac07](https://github.com/timber/wp-i18n-twig/commit/870ac0721c0104c1f25105c13d45adddb7e0b711))
+
+
+### Miscellaneous Chores
+
+* Declare funding in composer.json ([bb9c3e0](https://github.com/timber/wp-i18n-twig/commit/bb9c3e0eb39b12816dc17f331008b3852e2e31b4))
+
 ## [1.1.1](https://github.com/timber/wp-i18n-twig/compare/v1.1.0...v1.1.1) (2026-09-22)
 
 
