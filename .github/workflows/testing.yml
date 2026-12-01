@@ -24,16 +24,18 @@ jobs:
     outputs:
       lowest: ${{ steps.range.outputs.lowest }}
       highest: ${{ steps.range.outputs.highest }}
-      versions: ${{ steps.range.outputs.version }}
+      versions: ${{ steps.range.outputs.versions }}
     steps:
-      - name: Check out source code
+      - name: Check out composer.json
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout: composer.json
+          sparse-checkout-cone-mode: false
 
       - name: Read the PHP range from composer.json
         id: range
-        uses: WyriHaximus/github-action-composer-php-versions-in-range@b1da538007a030a09a7d257bd3881829a3544882 # v2.1.0
+        uses: typisttech/php-matrix-action@73b41f402280305866c655b5a2485d5c9d7a36bc # v4.0.0
 
   test:
     needs: php-versions
