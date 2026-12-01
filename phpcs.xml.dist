@@ -35,12 +35,16 @@
 		</properties>
 	</rule>
 
+	<!-- Whitelist method names for classes that follow the naming of the gettext/gettext package. -->
+	<rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
+		<exclude-pattern>*/src/*(Extractor|Scanner)\.php$</exclude-pattern>
+	</rule>
+
 	<!-- Whitelist property name for a a JSON-decoded object. -->
 	<rule ref="WordPress.NamingConventions.ValidVariableName">
 		<properties>
 			<property name="allowed_custom_properties" type="array">
 				<element value="sourcesContent"/>
-				<element value="functionsScannerClass"/>
 			</property>
 		</properties>
 	</rule>

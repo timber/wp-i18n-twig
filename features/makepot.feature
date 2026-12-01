@@ -340,3 +340,43 @@ Feature: Generate a POT file of a WordPress project with Twig files
       """
       msgid "Bar"
       """
+
+  Scenario: Subtract strings found in Twig files
+    Given an empty foo-theme directory
+    And a foo-theme/views/index.twig file:
+      """
+        {{ __( 'Kept', 'foo-theme' ) }}
+        {{ __( 'Subtracted', 'foo-theme' ) }}
+      """
+    And a exception.pot file:
+      """
+      msgid "Subtracted"
+      msgstr ""
+      """
+    When I run `wp i18n make-pot foo-theme --subtract=exception.pot`
+    Then the foo-theme/foo-theme.pot file should contain:
+      """
+      msgid "Kept"
+      """
+    And the foo-theme/foo-theme.pot file should not contain:
+      """
+      msgid "Subtracted"
+      """
+
+  Scenario: Audit PHP and Twig strings once
+    Given an empty foo-theme directory
+    And a foo-theme/functions.php file:
+      """
+      <?php
+      __( 'PHP %s', 'foo-theme' );
+      """
+    And a foo-theme/views/index.twig file:
+      """
+      {{ __( 'Twig %s', 'foo-theme' ) }}
+      """
+    When I try `wp i18n make-pot foo-theme`
+    Then STDERR should be:
+      """
+      Warning: The string "PHP %s" contains placeholders but has no "translators:" comment to clarify their meaning. (functions.php:2)
+      Warning: The string "Twig %s" contains placeholders but has no "translators:" comment to clarify their meaning. (views/index.twig:1)
+      """

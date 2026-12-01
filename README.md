@@ -6,6 +6,10 @@ Parsing WordPress translations in Twig/Timber templates has always been quirky a
 
 WP-CLI being the recommended way to create/update POT files, `timber/wp-i18n-twig` provides (almost native) Twig translation extraction by overriding the default `wp i18n make-pot`.
 
+## Requirements
+
+`timber/wp-i18n-twig` 2.x requires WP-CLI 3 (`wp-cli/i18n-command` 3.x). On WP-CLI 2, use `timber/wp-i18n-twig` 1.x.
+
 ## Install
 
 Because WP-CLI default commands are not meant to be overridden, there are two working ways to install `timber/wp-i18n-twig`:
@@ -48,7 +52,7 @@ To match `wp i18n make-pot` behavior, a `--skip-twig` flag has been added in cas
 
 `timber/wp-i18n-twig` handles the [same translations functions and feature scope](features/makepot.feature) `wp i18n` does.
 
-It does also support translators comments, at [an evil cost](/src/Utils/TwigFunctionsScanner.php#L29-L39).
+It does also support translators comments, at [an evil cost](/src/Utils/TwigFunctionsScanner.php#L38-L52).
 
 Adding translators comments in your Twig templates works like it would in PHP, place it on the same line or the line before the translation string:
 

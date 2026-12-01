@@ -2,7 +2,7 @@
 
 namespace Timber\WpI18nTwig\Tests\Utils;
 
-use Gettext\Utils\ParsedComment;
+use Gettext\Scanner\ParsedFunction;
 use PHPUnit\Framework\TestCase;
 use Timber\WpI18nTwig\TwigCodeExtractor;
 use Timber\WpI18nTwig\Utils\TwigFunctionsScanner;
@@ -30,11 +30,30 @@ class TwigFunctionsScannerTest extends TestCase {
 		);
 
 		$this->assertCount( 3, $functions );
-		$this->assertSame( '__', $functions[0][0] );
-		$this->assertSame( 'hello', $functions[0][2][0] );
-		$this->assertSame( '_x', $functions[1][0] );
-		$this->assertSame( 'noun', $functions[1][2][1] );
-		$this->assertSame( '_n', $functions[2][0] );
+		$this->assertSame( '__', $functions[0]->getName() );
+		$this->assertSame( [ 'hello', 'foo' ], $functions[0]->getArguments() );
+		$this->assertSame( '_x', $functions[1]->getName() );
+		$this->assertSame( [ 'Post', 'noun', 'foo' ], $functions[1]->getArguments() );
+		$this->assertSame( '_n', $functions[2]->getName() );
+		$this->assertSame( 3, $functions[2]->getLine() );
+	}
+
+	/**
+	 * Like gettext's PHP scanner, an argument that is not a literal keeps its position
+	 * but carries no value.
+	 */
+	public function testReportsArgumentsThatAreNotLiteralsAsNull(): void {
+		$functions = $this->scan( "{{ _n( 'one', 'many', count, domain ) }}" );
+
+		$this->assertSame( [ 'one', 'many', null, null ], $functions[0]->getArguments() );
+	}
+
+	public function testIgnoresCallsWhoseFirstArgumentIsNotALiteral(): void {
+		$this->assertSame( [], $this->scan( "{{ __( message, 'foo' ) }}" ) );
+	}
+
+	public function testIgnoresUnknownFunctions(): void {
+		$this->assertSame( [], $this->scan( "{{ not_gettext( 'hello', 'foo' ) }}" ) );
 	}
 
 	public function testExtractsCommentOnThePrecedingLine(): void {
@@ -100,10 +119,14 @@ class TwigFunctionsScannerTest extends TestCase {
 		);
 	}
 
-	public function testIgnoresCommentsWithoutTheTranslatorsPrefix(): void {
-		$this->assertNull(
-			$this->commentFor( "{# just a note #}\n{{ __( 'hello', 'foo' ) }}" )
-		);
+	/**
+	 * The scanner hands over every nearby comment. Picking the translator one is the
+	 * extractor's job, see `TwigCodeExtractorTest`.
+	 */
+	public function testKeepsCommentsInSourceOrder(): void {
+		$functions = $this->scan( "{# translators: boo #} {# just a note #}\n{{ __( 'hello', 'foo' ) }}" );
+
+		$this->assertSame( [ 'translators: boo', 'just a note' ], $functions[0]->getComments() );
 	}
 
 	public function testIgnoresCommentsThatAreTooFarAway(): void {
@@ -112,7 +135,7 @@ class TwigFunctionsScannerTest extends TestCase {
 		);
 	}
 
-	public function testReportsTheLineOfTheComment(): void {
+	public function testReportsTheLineOfTheCall(): void {
 		$functions = $this->scan(
 			implode(
 				"\n",
@@ -125,9 +148,8 @@ class TwigFunctionsScannerTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( 4, $functions[0][1] );
-		$this->assertInstanceOf( ParsedComment::class, $functions[0][3][0] );
-		$this->assertSame( 3, $functions[0][3][0]->getFirstLine() );
+		$this->assertSame( 4, $functions[0]->getLine() );
+		$this->assertSame( 'index.twig', $functions[0]->getFilename() );
 	}
 
 	/**
@@ -141,25 +163,21 @@ class TwigFunctionsScannerTest extends TestCase {
 	}
 
 	/**
-	 * @return array<int, array<int, mixed>>
+	 * @return ParsedFunction[]
 	 */
 	private function scan( string $code ): array {
-		$scanner = new TwigFunctionsScanner( $code );
-		$scanner->enableCommentsExtraction( TwigCodeExtractor::$options['extractComments'] );
+		$scanner = new TwigFunctionsScanner( array_keys( TwigCodeExtractor::$options['functions'] ) );
 
-		return array_values( $scanner->getFunctions() );
+		return $scanner->scan( $code, 'index.twig' );
 	}
 
 	/**
-	 * The extracted translator comment for the first function call, if any.
+	 * The last comment found next to the first function call, if any.
 	 */
 	private function commentFor( string $code ): ?string {
 		$functions = $this->scan( $code );
+		$comments  = $functions[0]->getComments();
 
-		if ( ! isset( $functions[0][3][0] ) ) {
-			return null;
-		}
-
-		return $functions[0][3][0]->getComment();
+		return [] === $comments ? null : end( $comments );
 	}
 }

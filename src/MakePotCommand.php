@@ -18,16 +18,28 @@ class MakePotCommand extends BaseMakePotCommand {
 	// Dummy override so longdesc is preferred to parent Docblock
 	// @codingStandardsIgnoreLine
 	public function __invoke( $args, $assoc_args ) {
-		return parent::__invoke( $args, $assoc_args );
+		parent::__invoke( $args, $assoc_args );
 	}
 
 	public function handle_arguments( $args, $assoc_args ) {
-		$this->skip_twig = Utils\get_flag_value( $assoc_args, 'skip-twig', $this->skip_twig );
+		$this->skip_twig = (bool) Utils\get_flag_value( $assoc_args, 'skip-twig', $this->skip_twig );
 		parent::handle_arguments( $args, $assoc_args );
 	}
 
 	protected function extract_strings() {
-		$translations = parent::extract_strings();
+		// The parent subtracts exceptions and audits strings before Twig strings exist,
+		// so hold both back until they are in.
+		$exceptions       = $this->exceptions;
+		$skip_audit       = $this->skip_audit;
+		$this->exceptions = [];
+		$this->skip_audit = true;
+
+		try {
+			$translations = parent::extract_strings();
+		} finally {
+			$this->exceptions = $exceptions;
+			$this->skip_audit = $skip_audit;
+		}
 
 		try {
 			if ( ! $this->skip_twig ) {
@@ -46,17 +58,17 @@ class MakePotCommand extends BaseMakePotCommand {
 		foreach ( $this->exceptions as $file => $exception_translations ) {
 			/** @var Translation $exception_translation */
 			foreach ( $exception_translations as $exception_translation ) {
-				if ( ! $translations->find( $exception_translation ) ) {
+				$translation = $translations->find( $exception_translation->getContext(), $exception_translation->getOriginal() );
+
+				if ( ! $translation ) {
 					continue;
 				}
 
 				if ( $this->subtract_and_merge ) {
-					/** @var Translation $translation */
-					$translation = $translations[ $exception_translation->getId() ];
-					$exception_translation->mergeWith( $translation );
+					$exception_translations->add( $exception_translation->mergeWith( $translation ) );
 				}
 
-				unset( $translations[ $exception_translation->getId() ] );
+				$translations->remove( $translation );
 			}
 
 			if ( $this->subtract_and_merge ) {

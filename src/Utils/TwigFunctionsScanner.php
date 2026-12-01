@@ -2,18 +2,37 @@
 
 namespace Timber\WpI18nTwig\Utils;
 
+use Gettext\Scanner\FunctionsScannerInterface;
+use Gettext\Scanner\ParsedFunction;
 use ReflectionClass;
 use Timber\WpI18nTwig\Twig\NodeVisitor\TranslationNodeVisitor;
 use Timber\WpI18nTwig\Twig\StubbedEnvironment;
 use Twig\Lexer;
 use Twig\Source;
-use WP_CLI\I18n\PhpFunctionsScanner;
 
-class TwigFunctionsScanner extends PhpFunctionsScanner {
+/**
+ * Finds translation function calls and the comments next to them in Twig templates.
+ */
+class TwigFunctionsScanner implements FunctionsScannerInterface {
 
-	protected $functions = [];
+	/**
+	 * @var list<string>
+	 */
+	protected $valid_functions;
 
-	public function __construct( $code ) {
+	/**
+	 * @param list<string> $valid_functions Names of the functions to look for.
+	 */
+	public function __construct( array $valid_functions ) {
+		$this->valid_functions = $valid_functions;
+	}
+
+	/**
+	 * {@inheritdoc}
+	 *
+	 * @return ParsedFunction[]
+	 */
+	public function scan( string $code, string $filename ): array {
 		$twig = new StubbedEnvironment();
 
 		if ( ! class_exists( 'Twig\i18nLexer' ) ) {
@@ -88,42 +107,29 @@ class TwigFunctionsScanner extends PhpFunctionsScanner {
 
 		$twig->setLexer( $lexer );
 
-		$visitor = new TranslationNodeVisitor();
+		$visitor = new TranslationNodeVisitor( $this->valid_functions );
 		$twig->addNodeVisitor( $visitor );
-		$token_stream = $twig->tokenize( new Source( $code, '' ) );
+		$token_stream = $twig->tokenize( new Source( $code, $filename ) );
 		// Comments are available only after tokenization
 		$visitor->setComments( $lexer->getComments() );
 		$twig->parse( $token_stream );
-		$this->functions = $visitor->getFunctions();
-	}
 
-	/**
-	 * {@inheritdoc}
-	 */
-	public function getFunctions( array $constants = [] ) {
-		return array_map( [ $this, 'convertComments' ], $this->functions );
-	}
+		$functions = [];
 
-	/**
-	 * Convert comments to ParsedComment objects.
-	 *
-	 * @param array $func
-	 * @return array
-	 */
-	private function convertComments( array $func ) {
-		if ( ! isset( $func[3] ) ) {
-			return $func;
-		}
+		foreach ( $visitor->getFunctions() as $function ) {
+			$parsed = new ParsedFunction( $function['name'], $filename, $function['line'] );
 
-		foreach ( $func[3] as $k => $extracted_comment ) {
-			$comment = $this->parsePhpComment( $extracted_comment['comment'], $extracted_comment['lineno'] );
-			unset( $func[3][ $k ] );
-			if ( $comment ) {
-				// Get the last valid comment.
-				$func[3][0] = $comment;
+			foreach ( $function['arguments'] as $argument ) {
+				$parsed->addArgument( $argument );
 			}
+
+			foreach ( $function['comments'] as $comment ) {
+				$parsed->addComment( $comment['comment'] );
+			}
+
+			$functions[] = $parsed;
 		}
 
-		return $func;
+		return $functions;
 	}
 }

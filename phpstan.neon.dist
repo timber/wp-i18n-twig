@@ -11,6 +11,3 @@ parameters:
   treatPhpDocTypesAsCertain: false
   ignoreErrors:
     - identifier: missingType.return
-    - identifier: missingType.iterableValue
-    - identifier: missingType.parameter
-    - identifier: missingType.property
