@@ -16,21 +16,26 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	private $functions = [];
 
 	/**
-	 * @var list<array{
-	 *   'comment': string,
-	 *   'lineno': int
+	 * @var array<int, array{
+	 *   'name': string,
+	 *   'line': int,
+	 *   'comments': list<array{'comment': string, 'lineno': int}>
 	 * }>
 	 */
-	private $comments = [];
+	private $calls = [];
 
 	/**
+	 * The translation function calls found in the tokens, in source order, with the
+	 * comments that apply to each.
+	 *
 	 * @param list<array{
-	 *   'comment': string,
-	 *   'lineno': int
-	 * }> $comments
+	 *   'name': string,
+	 *   'line': int,
+	 *   'comments': list<array{'comment': string, 'lineno': int}>
+	 * }> $calls
 	 */
-	public function setComments( array $comments ) {
-		$this->comments = $comments;
+	public function setCalls( array $calls ) {
+		$this->calls = $calls;
 	}
 
 	public function getFunctions(): array {
@@ -42,6 +47,8 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 			$node instanceof FunctionExpression
 			&& in_array( $node->getAttribute( 'name' ), array_keys( TwigCodeExtractor::$options['functions'] ), true )
 		) {
+			// Taken before the argument check, so that every call uses up its own entry.
+			$comments       = $this->takeComments( (string) $node->getAttribute( 'name' ), $node->getTemplateLine() );
 			$node_arguments = $node->getNode( 'arguments' );
 
 			if ( $node_arguments->getIterator() instanceof ArrayIterator && $node_arguments->getIterator()->current() instanceof ConstantExpression ) {
@@ -55,7 +62,7 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 						$this->getReadDomainFromArguments( $node_arguments, 3 ),
 						$this->getReadDomainFromArguments( $node_arguments, 4 ),
 					],
-					$this->getComment( $node ),
+					$comments,
 				];
 			}
 		}
@@ -108,29 +115,23 @@ final class TranslationNodeVisitor extends AbstractNodeVisitor {
 	}
 
 	/**
-	 * Get the comment for a node.
+	 * Takes the comments of the first call not yet visited with this name and line.
 	 *
-	 * Will either return the comment on the same line as the function call, or the line before.
+	 * Nodes are visited in source order, so the n-th call to a function on a line is
+	 * the n-th one found in the tokens.
 	 *
-	 * @param Node $node
 	 * @return list<array{
 	 *   'comment': string,
 	 *   'lineno': int
 	 * }>|null
 	 */
-	private function getComment( Node $node ) {
-		$lineno = $node->getTemplateLine();
-		// Look for a comment on the line before the function call.
-		$comments = [];
-		foreach ( $this->comments as $comment ) {
-			if (
-				isset( $comment['lineno'] )
-				// Line before or same line
-				&& in_array( $comment['lineno'], [ $lineno, $lineno - 1 ], true )
-			) {
-				$comments[] = $comment;
+	private function takeComments( string $name, int $line ) {
+		foreach ( $this->calls as $index => $call ) {
+			if ( $call['name'] === $name && $call['line'] === $line ) {
+				unset( $this->calls[ $index ] );
+				return count( $call['comments'] ) ? $call['comments'] : null;
 			}
 		}
-		return count( $comments ) ? $comments : null;
+		return null;
 	}
 }
