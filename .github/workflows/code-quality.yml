@@ -4,8 +4,8 @@ on:
   pull_request:
   push:
     branches:
-      - main
-      - master
+      - 1.x
+      - 2.x
 
 jobs:
   code-quality:
