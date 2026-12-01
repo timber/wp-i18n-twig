@@ -407,3 +407,26 @@ Feature: Generate a POT file of a WordPress project with Twig files
       #. translators: for B
       #: views/index.twig:4
       """
+
+  Scenario: Merge subtracted Twig strings into the exception file
+    Given an empty foo-theme directory
+    And a foo-theme/views/index.twig file:
+      """
+      {{ __( 'Kept', 'foo-theme' ) }}
+      {{ __( 'Subtracted', 'foo-theme' ) }}
+      """
+    And a exception.pot file:
+      """
+      msgid "Subtracted"
+      msgstr ""
+      """
+    When I run `wp i18n make-pot foo-theme --subtract=exception.pot --subtract-and-merge`
+    Then the foo-theme/foo-theme.pot file should not contain:
+      """
+      msgid "Subtracted"
+      """
+    And the exception.pot file should contain:
+      """
+      #: views/index.twig:2
+      msgid "Subtracted"
+      """
