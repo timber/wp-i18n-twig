@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.0.0](https://github.com/timber/wp-i18n-twig/compare/v1.1.1...v2.0.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires wp-cli/i18n-command ^3.1, so WP-CLI 3. Stay on 1.x for WP-CLI 2.
+
+### Features
+
+* Support WP-CLI 3 ([a0affe1](https://github.com/timber/wp-i18n-twig/commit/a0affe1542f5e0f57e79bafd5264ff20215bb2e3))
+
+
+### Bug Fixes
+
+* Attach Twig translator comments the way gettext does for PHP ([a217be8](https://github.com/timber/wp-i18n-twig/commit/a217be884a37c6054aec74a0be89d89d77aed83f))
+* Require wp-cli/i18n-command 3.1 ([9c2ee1f](https://github.com/timber/wp-i18n-twig/commit/9c2ee1f757a27e6384b26dd6ece1d0c878593a41))
+
+
+### Miscellaneous Chores
+
+* Declare funding in composer.json ([f10f43d](https://github.com/timber/wp-i18n-twig/commit/f10f43d1516844e24b07fcd3e57414cdcced98dd))
+
 ## [1.1.1](https://github.com/timber/wp-i18n-twig/compare/v1.1.0...v1.1.1) (2026-09-22)
 
 
