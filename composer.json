@@ -10,6 +10,16 @@
             "homepage": "https://n5s.dev/"
         }
     ],
+    "funding": [
+        {
+            "type": "opencollective",
+            "url": "https://opencollective.com/timber"
+        },
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/timber"
+        }
+    ],
     "require": {
         "php": ">=8.1",
         "twig/twig": "^3.0",
