@@ -1,6 +1,10 @@
 # wp-i18n-twig
 
-[![tests](https://github.com/timber/wp-i18n-twig/actions/workflows/testing.yml/badge.svg)](https://github.com/timber/wp-i18n-twig/actions/workflows/testing.yml)
+[![Latest Version](https://img.shields.io/github/v/release/timber/wp-i18n-twig?style=flat-square)](https://github.com/timber/wp-i18n-twig/releases)
+[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](https://github.com/timber/wp-i18n-twig/blob/2.x/LICENSE)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/timber/wp-i18n-twig/testing.yml?style=flat-square&branch=2.x)](https://github.com/timber/wp-i18n-twig/actions/workflows/testing.yml?query=branch%3A2.x++)
+[![Code Coverage](https://img.shields.io/codecov/c/github/timber/wp-i18n-twig/2.x?style=flat-square)](https://app.codecov.io/gh/timber/wp-i18n-twig/)
+[![Total Downloads](https://img.shields.io/packagist/dt/timber/wp-i18n-twig.svg?style=flat-square)](https://packagist.org/packages/timber/wp-i18n-twig/stats)
 
 Parsing WordPress translations in Twig/Timber templates has always been quirky and not very convenient. Especially since WordPress started grabbing translations from multiple sources (theme stylesheet, {block,theme}.json, block editor JS, PHP files) and now also outputing in multiple formats (po, [php](https://make.wordpress.org/core/2024/02/27/i18n-improvements-6-5-performant-translations/)).
 
