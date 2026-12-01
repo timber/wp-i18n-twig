@@ -12,4 +12,4 @@ permissions:
 
 jobs:
   code-quality:
-    uses: wp-cli/.github/.github/workflows/reusable-code-quality.yml@main
+    uses: wp-cli/.github/.github/workflows/reusable-code-quality.yml@ba28768edcea706d227211526280d3fa920e2e6c # main

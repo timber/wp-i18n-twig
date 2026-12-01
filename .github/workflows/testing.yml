@@ -41,7 +41,7 @@ jobs:
   # SQLite install of current WordPress. The MySQL entries run the same scenarios.
   test:
     needs: php-versions
-    uses: wp-cli/.github/.github/workflows/reusable-testing.yml@main
+    uses: wp-cli/.github/.github/workflows/reusable-testing.yml@ba28768edcea706d227211526280d3fa920e2e6c # main
     with:
         minimum-php: ${{ needs.php-versions.outputs.lowest }}
         matrix: '{ "include": [], "exclude": [ { "dbtype": "sqlite" } ] }'
