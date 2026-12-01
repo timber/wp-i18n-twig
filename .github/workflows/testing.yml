@@ -35,8 +35,11 @@ jobs:
         id: range
         uses: WyriHaximus/github-action-composer-php-versions-in-range@b1da538007a030a09a7d257bd3881829a3544882 # v2.1.0
 
+  # SQLite is left out: WP-CLI 2 caps wp-cli-tests at 5.0.x, which cannot set up a
+  # SQLite install of current WordPress. The MySQL entries run the same scenarios.
   test:
     needs: php-versions
     uses: wp-cli/.github/.github/workflows/reusable-testing.yml@main
     with:
         minimum-php: ${{ needs.php-versions.outputs.lowest }}
+        matrix: '{ "include": [], "exclude": [ { "dbtype": "sqlite" } ] }'
