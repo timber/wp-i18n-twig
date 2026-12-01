@@ -4,17 +4,25 @@ on:
       - 1.x
       - 2.x
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 name: Release
 
+# Release-please rewrites its release branch on every run, so let runs on the same
+# branch go one at a time rather than race each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
+    name: Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Create tags, GitHub releases and the release branch.
+      pull-requests: write # Open and update the release pull request.
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         with:
           target-branch: ${{ github.ref_name }}
           config-file: release-please-config.json
