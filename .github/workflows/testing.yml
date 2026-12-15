@@ -35,7 +35,7 @@ jobs:
 
       - name: Read the PHP range from composer.json
         id: range
-        uses: typisttech/php-matrix-action@73b41f402280305866c655b5a2485d5c9d7a36bc # v4.0.0
+        uses: typisttech/php-matrix-action@83fa932e54268a4b7644859f55c6c1679078007a # v4.0.1
 
   # SQLite is left out: WP-CLI 2 caps wp-cli-tests at 5.0.x, which cannot set up a
   # SQLite install of current WordPress. The MySQL entries run the same scenarios.
